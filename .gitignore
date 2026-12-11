@@ -1,0 +1,14 @@
+# Duże zbiory danych z Kaggle (każdy pobiera lokalnie do data/raw/)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Śmieci z Jupytera i Pythona
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.venv/
+venv/
