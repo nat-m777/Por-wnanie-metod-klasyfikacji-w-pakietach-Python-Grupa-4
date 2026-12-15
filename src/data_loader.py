@@ -59,19 +59,38 @@ def load_spam_data(filepath=None, max_features=3000, random_state=42):
     }
 
 
+PIMA_COLUMNS = ["Pregnancies", "Glucose", "BloodPressure", "SkinThickness", "Insulin",
+                "BMI", "DiabetesPedigreeFunction", "Age", "Outcome"]
+
+
 def load_diabetes_data(filepath=None, random_state=42):
     """
-    Wczytuje Pima Indians Diabetes, naprawia ukryte zera, przycina outliery (IQR)
+    Wczytuje Pima Indians Diabetes (plik pima-indians-diabetes.csv z Kaggle, bez nagłówka),
+    naprawia ukryte zera, przycina outliery (IQR)
     i skaluje cechy wyłącznie na podstawie zbioru treningowego.
     """
     if filepath is None:
-        filepath = PROJECT_ROOT / "data" / "raw" / "diabetes.csv"
+        filepath = PROJECT_ROOT / "data" / "raw" / "pima-indians-diabetes.csv"
+    filepath = Path(filepath)
+    if not filepath.exists():
+        raise FileNotFoundError(
+            f"Brak pliku {filepath}. Pobierz pima-indians-diabetes.csv z "
+            "https://www.kaggle.com/datasets/kumargh/pimaindiansdiabetescsv i zapisz go w data/raw/."
+        )
 
-    df = pd.read_csv(filepath).drop_duplicates().reset_index(drop=True)
+    # Plik nie ma wiersza nagłówka, więc nazwy kolumn podajemy sami
+    df = pd.read_csv(filepath, header=None, names=PIMA_COLUMNS)
+    if len(df) != 768:
+        raise ValueError(f"Oczekiwano 768 wierszy, wczytano {len(df)}. Sprawdź, czy to właściwy plik.")
+
+    n_duplicates = int(df.duplicated().sum())
+    df = df.drop_duplicates().reset_index(drop=True)
 
     # Zamiana fizjologicznie niemożliwych zer na NaN
     zero_cols = ["Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI"]
+    zeros = (df[zero_cols] == 0).sum().to_dict()
     df[zero_cols] = df[zero_cols].replace(0, np.nan)
+    print(f"Pima: usunięte duplikaty: {n_duplicates}, zera zamienione na braki: {zeros}")
 
     X = df.drop(columns=["Outcome"])
     y = df["Outcome"]
